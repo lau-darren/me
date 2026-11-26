@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darren Lau — Neutral-Atom Quantum Computing</title>
+<meta name="description" content="Darren Lau — Yale physics student building neutral-atom quantum computers with ytterbium-171.">
+<style>
+  @font-face { font-family: "Sreda"; src: url("fonts/Sreda.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+</style>
+<script src="fontpick.js"></script>
+<script src="spacetime.js"></script>
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --dim: rgba(255,255,255,0.45);
+    --serif: "Sreda", Georgia, serif;
+    --display: var(--serif);
+    --display-weight: 400;
+    --serif-vars: normal;
+    --label: var(--mono);
+    --label-size: 10px;
+    --label-track: 0.12em;
+    --label-case: uppercase;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 48px; }
+  body { background: var(--bg); color: var(--fg); font: 400 var(--body-size, 15px)/1.7 var(--serif); font-variation-settings: var(--serif-vars); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  ::selection { background: #fff; color: #000; }
+
+  .label { font-family: var(--label); font-size: var(--label-size); line-height: 1.6; letter-spacing: var(--label-track);
+    text-transform: var(--label-case); color: var(--dim); }
+
+  .back { position: fixed; top: 24px; left: 24px; z-index: 2; }
+  main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 120px 24px 120px; }
+
+  h1 { font-family: var(--display); font-weight: var(--display-weight); font-size: calc(34px * var(--title-scale, 1)); line-height: 1.1; letter-spacing: -0.01em; }
+  .role { margin-top: 10px; }
+  sup { font-size: 0.65em; line-height: 0; }
+  .bio { margin-top: 20px; color: rgba(255,255,255,0.8); }
+
+  section { margin-top: 72px; }
+  h2 { margin-bottom: 16px; }
+  ul { list-style: none; }
+  li { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 5px 0; }
+  li .label { flex: none; }
+  .meta { display: block; font-size: 13px; color: var(--dim); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+
+  footer { margin-top: 96px; }
+
+  /* arrival from the laser pulse: the trapped atom stretches into a line and fades */
+  #intro { position: fixed; inset: 0; z-index: 10; background: #000; pointer-events: none; display: none; }
+  #intro i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 18px 4px rgba(255,255,255,0.7); }
+  .arriving #intro { display: block; animation: out .45s ease .55s forwards; }
+  .arriving #intro i { animation: stretch .6s cubic-bezier(.7,0,.2,1) forwards; }
+  .arriving main, .arriving .back { animation: rise .7s ease .7s both; }
+  @keyframes stretch { 40% { transform: scale(1.4); } 100% { width: 100vw; margin-left: -50vw; height: 1px; margin-top: 0; opacity: 0; } }
+  @keyframes out { to { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 600px) {
+    body { font-size: 15px; }
+    .back { position: absolute; top: 16px; left: 16px; }
+    main { padding: 80px 16px 96px; }
+    li { flex-direction: column-reverse; gap: 0; padding: 8px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .arriving #intro { display: none; }
+    .arriving main, .arriving .back { animation: none; }
+  }
+</style>
+<script>
+  try {
+    if (sessionStorage.getItem('qubit-pulse')) {
+      sessionStorage.removeItem('qubit-pulse');
+      document.documentElement.classList.add('arriving');
+    }
+  } catch (_) {}
+</script>
+</head>
+<body>
+<div id="intro"><i></i></div>
+<a class="back label" href="index.html">← |ψ⟩</a>
+
+<main>
+  <section id="about" style="margin-top:0">
+    <h1>Darren Lau</h1>
+    <p class="label role">Physics (Intensive) &amp; Quantum Science and Engineering · Yale ’30</p>
+    <p class="bio">I build neutral-atom quantum computers with ytterbium-171 in the Zhang Lab at the Yale Quantum Institute. Before quantum hardware I worked on computer vision, from 3D scene reconstruction to augmented-reality surgical guidance, and spent a summer writing quantum policy in the U.S. House.</p>
+  </section>
+
+  <section id="research">
+    <h2 class="label">Research</h2>
+    <ul>
+      <li><span>Neutral-atom quantum computing with <sup>171</sup>Yb<span class="meta">Zhang Lab, Yale Quantum Institute · automated atom reloading, UHV chamber design</span></span><span class="label">2026 —</span></li>
+      <li><span>Computer vision for patient-controlled dosing<span class="meta">Yale School of Medicine · computer vision lead</span></span><span class="label">2026 —</span></li>
+      <li><span>3DiVo-NeRF: diffusion-regularized 3D reconstruction<span class="meta">UF FOCUS Lab · first-author paper in preparation</span></span><span class="label">2025</span></li>
+    </ul>
+  </section>
+
+  <section id="experience">
+    <h2 class="label">Experience</h2>
+    <ul>
+      <li><span>Legislative Intern, Rep. Gus M. Bilirakis<span class="meta">House Energy &amp; Commerce · authored the Quantum Optics &amp; Photonics Supply Chain Act</span></span><span class="label">2026</span></li>
+    </ul>
+  </section>
+
+  <section id="projects">
+    <h2 class="label">Projects</h2>
+    <ul>
+      <li><span>AR neurosurgery guidance<span class="meta">Regeneron STS Top 300 · tumor tracking on HoloLens 2</span></span><span class="label">2024 — 26</span></li>
+      <li><span>Color blindness correction<span class="meta">Congressional App Challenge winner</span></span><span class="label">2022 — 24</span></li>
+    </ul>
+  </section>
+
+  <section id="contact">
+    <h2 class="label">Contact</h2>
+    <div class="row">
+      <a href="mailto:darren.lau@yale.edu">darren.lau@yale.edu</a>
+      <a href="https://www.linkedin.com/in/lau-darren/">LinkedIn</a>
+    </div>
+  </section>
+
+  <footer class="label">© 2026 Darren Lau</footer>
+</main>
+</body>
+</html>
