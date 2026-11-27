@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darren Lau — Neutral-Atom Quantum Computing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Vast+Shadow&display=swap">
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --dim: rgba(255,255,255,0.45);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --serif: "Caprasimo", Georgia, serif;
+    --display: "Vast Shadow", Georgia, serif;
+    --display-weight: 400;
+    --title-scale: 1.15;
+    --serif-vars: normal;
+    --body-size: 15px;
+    --label: var(--serif);
+    --label-size: 11px;
+    --label-track: 0.08em;
+    --label-case: uppercase;
+    --heading: var(--display);
+    --heading-size: 23px;
+    --heading-case: none;
+    --heading-track: 0.02em;
+    --heading-color: var(--fg);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; }
+  body { font-family: var(--mono); -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .hud { position: fixed; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); pointer-events: none; line-height: 1.9; }
+  .tl { top: 24px; left: 24px; }
+  .bl { bottom: 24px; left: 24px; text-transform: none; letter-spacing: 0.04em; }
+  .br { bottom: 24px; right: 24px; text-align: right; font-family: var(--label); font-size: var(--label-size);
+    letter-spacing: var(--label-track); text-transform: var(--label-case); }
+  .bl b { color: var(--fg); font-weight: 400; }
+  .bar { display: inline-block; width: 80px; height: 1px; background: rgba(255,255,255,0.2); vertical-align: middle; margin-left: 8px; position: relative; }
+  .bar i { position: absolute; left: 0; top: -1px; height: 3px; background: var(--fg); }
+  a { color: inherit; text-decoration: none; }
+
+  /* identity */
+  .name { position: fixed; top: 24px; left: 24px; z-index: 2; }
+  .name h1 { font: var(--display-weight) calc(26px * var(--title-scale, 1))/1.1 var(--display); font-variation-settings: var(--serif-vars); letter-spacing: -0.01em; }
+  .name p { margin-top: 6px; font: 400 14px/1.4 var(--serif); font-variation-settings: var(--serif-vars); color: var(--dim); }
+
+  /* nav: each link is an atom in an optical tweezer; clicking one fires the laser pulse */
+  .atoms { position: fixed; top: 22px; right: 24px; z-index: 2; display: flex; gap: 22px; }
+  .atoms a { display: flex; align-items: center; gap: 9px; font-family: var(--label); font-size: var(--label-size);
+    letter-spacing: var(--label-track); text-transform: var(--label-case); font-variation-settings: var(--serif-vars);
+    color: var(--dim); transition: opacity .35s, color .2s; outline: none; }
+  .trap { position: relative; width: 12px; height: 12px; border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,0.22); flex: none; }
+  .trap::before { content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
+    border-radius: 50%; background: #fff; transition: transform .3s, box-shadow .3s;
+    animation: jitter 2.4s ease-in-out infinite alternate; }
+  .trap::after { content: ''; position: absolute; inset: -14px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0); transform: scale(0.35); transition: transform .45s cubic-bezier(.2,.8,.2,1), border-color .45s; }
+  .atoms a:nth-of-type(2) .trap::before { animation-delay: -.7s; }
+  .atoms a:nth-of-type(3) .trap::before { animation-delay: -1.3s; }
+  .atoms a:nth-of-type(4) .trap::before { animation-delay: -.3s; }
+  .atoms a:nth-of-type(5) .trap::before { animation-delay: -1.9s; }
+  @keyframes jitter { 0% { translate: -0.6px 0.4px; } 50% { translate: 0.5px -0.5px; } 100% { translate: 0.2px 0.6px; } }
+  .atoms a:hover, .atoms a:focus-visible { color: var(--fg); }
+  .atoms a:hover .trap::before, .atoms a:focus-visible .trap::before { transform: scale(2.2); box-shadow: 0 0 10px 2px rgba(255,255,255,0.6); }
+  .atoms a:hover .trap::after, .atoms a:focus-visible .trap::after { transform: scale(1); border-color: rgba(255,255,255,0.16); }
+  .atoms a.hit { color: var(--fg); }
+  .atoms a.hit .trap::before { transform: scale(3.2); box-shadow: 0 0 16px 5px rgba(255,255,255,0.85); transition-duration: .12s; }
+  .atoms a.hit .trap::after { transform: scale(1.5); border-color: rgba(255,255,255,0); animation: ring .6s ease-out; }
+  @keyframes ring { from { transform: scale(0.35); border-color: rgba(255,255,255,0.7); } to { transform: scale(1.5); border-color: rgba(255,255,255,0); } }
+  /* Rydberg blockade: exciting one atom suppresses its neighbours */
+  .atoms:hover a:not(:hover) { opacity: 0.28; }
+
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
+
+  @media (max-width: 920px) {
+    .atoms { top: 96px; left: 24px; right: 24px; flex-wrap: wrap; gap: 12px 18px; }
+  }
+  @media (max-width: 600px) {
+    .name { top: 16px; left: 16px; } .bl { bottom: 16px; left: 16px; } .br { display: none; }
+    .atoms { top: 84px; left: 16px; right: 16px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<header class="name">
+  <h1>Darren Lau</h1>
+  <p>neutral-atom quantum physics</p>
+</header>
+
+<nav class="atoms" aria-label="Sections">
+  <a href="index.html#about"><i class="trap"></i><span>About</span></a>
+  <a href="index.html#experience"><i class="trap"></i><span>Experience</span></a>
+  <a href="index.html#projects"><i class="trap"></i><span>Projects</span></a>
+  <a href="index.html#contact"><i class="trap"></i><span>Contact</span></a>
+</nav>
+
+<div class="hud bl" id="readout"></div>
+<div class="hud br">hover — steer<br>drag — rotate<br>click — measure</div>
+<div id="fade"></div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const readout = document.getElementById('readout');
+  let W, H, DPR, R, cx, cy;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    R = Math.min(W, H) * 0.3;
+    cx = W / 2; cy = H / 2;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- Camera ----------
+  let yaw = -0.6, pitch = 0.32, yawV = 0, pitchV = 0;
+  function view(x, y, z) { // world (z up) -> view (x right, y up, d toward viewer)
+    const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw);
+    const x1 = x * cy_ - y * sy_, y1 = x * sy_ + y * cy_;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [x1, z * cp + y1 * sp, -y1 * cp + z * sp];
+  }
+  function unview(vx, vy, d) {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const z = vy * cp + d * sp, y1 = vy * sp - d * cp;
+    const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw);
+    return [vx * cy_ + y1 * sy_, -vx * sy_ + y1 * cy_, z];
+  }
+  function project(x, y, z) {
+    const [vx, vy, d] = view(x, y, z);
+    const s = 1 / (1 - d * 0.18) * R * zoom;
+    return [cx + vx * s, cy - vy * s, d];
+  }
+
+  // ---------- Laser pulse transition ----------
+  // Clicking an atom fires a beam at it, drives a π-pulse (the state vector Rabi-flips
+  // to its orthogonal state), then the whole fibration collapses to a single trapped atom.
+  let zoom = 1, pulse = null;
+  const fadeEl = document.getElementById('fade');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function rotate(v, a, ang) { // Rodrigues
+    const c = Math.cos(ang), s = Math.sin(ang), d = v[0] * a[0] + v[1] * a[1] + v[2] * a[2];
+    const x = [a[1] * v[2] - a[2] * v[1], a[2] * v[0] - a[0] * v[2], a[0] * v[1] - a[1] * v[0]];
+    return [0, 1, 2].map(i => v[i] * c + x[i] * s + a[i] * d * (1 - c));
+  }
+  document.querySelectorAll('.atoms a').forEach(a => a.addEventListener('click', e => {
+    if (reduceMotion || pulse || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const r = a.querySelector('.trap').getBoundingClientRect();
+    let axis = [-psi[1], psi[0], 0];
+    if (Math.hypot(...axis) < 1e-3) axis = [1, 0, 0];
+    pulse = { t0: performance.now(), x: r.left + r.width / 2, y: r.top + r.height / 2,
+              href: a.getAttribute('href'), psi0: psi.slice(), axis: normalize(axis), el: a };
+    try { sessionStorage.setItem('qubit-pulse', '1'); } catch (_) {}
+  }));
+  // restore if the visitor comes back via the back button (bfcache)
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) {
+      pulse = null; zoom = 1; fadeEl.style.opacity = 0;
+      document.querySelectorAll('.name,.atoms a,.hud').forEach(el => { el.style.opacity = ''; el.classList.remove('hit'); });
+    }
+  });
+
+  function drawPulse(now) {
+    const u = (now - pulse.t0) / 1000;
+    // π-pulse: rotate |ψ⟩ by π about an axis in the equatorial plane
+    const rabi = Math.PI * ease(clamp01((u - 0.12) / 0.55));
+    const p = rotate(pulse.psi0, pulse.axis, rabi);
+    for (let i = 0; i < 3; i++) { psi[i] = p[i]; target[i] = p[i]; }
+    zoom = 1 - ease(clamp01((u - 0.7) / 0.5));
+    flash = Math.max(flash, 0.6 * clamp01(1 - Math.abs(u - 0.4) / 0.3));
+
+    // the beam: a pulse fired straight up from the bottom edge, travelling to the atom
+    const T = 0.2;                                   // flight time
+    const head = clamp01(u / T);
+    const yHead = H + (pulse.y - H) * (1 - Math.pow(1 - head, 2));
+    const beam = 1 - clamp01((u - 0.4) / 0.3);
+    if (beam > 0) {
+      const g = ctx.createLinearGradient(0, H, 0, yHead);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.75, `rgba(255,255,255,${0.3 * beam})`);
+      g.addColorStop(1, `rgba(255,255,255,${0.95 * beam})`);
+      ctx.save();
+      ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(pulse.x, H); ctx.lineTo(pulse.x, yHead); ctx.stroke();
+      if (head < 1) { // the travelling pulse front
+        ctx.fillStyle = '#fff'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(pulse.x, yHead, 2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (head >= 1 && !pulse.hit) { pulse.hit = true; pulse.el.classList.add('hit'); }
+    // what's left after the collapse: one trapped atom at the centre
+    const atom = clamp01((u - 0.95) / 0.25);
+    if (atom > 0) {
+      const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30);
+      rg.addColorStop(0, `rgba(255,255,255,${atom})`); rg.addColorStop(0.08, `rgba(255,255,255,${0.6 * atom})`);
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg; ctx.fillRect(cx - 30, cy - 30, 60, 60);
+    }
+    // chrome fades as soon as the pulse lands, the page fades last
+    const chrome = 1 - clamp01((u - 0.2) / 0.35);
+    document.querySelectorAll('.name,.hud,.atoms a').forEach(el => { if (el !== pulse.el) el.style.opacity = chrome; });
+    pulse.el.style.opacity = 1 - clamp01((u - 0.7) / 0.3);
+    fadeEl.style.opacity = clamp01((u - 1.35) / 0.3);
+    if (u > 1.7 && !pulse.done) { pulse.done = true; location.href = pulse.href; }
+  }
+
+  // ---------- Qubit state ----------
+  let psi = [0.55, 0.35, 0.76]; const target = psi.slice();
+  normalize(psi); normalize(target);
+  function normalize(v) { const l = Math.hypot(...v) || 1; v[0] /= l; v[1] /= l; v[2] /= l; return v; }
+
+  let mouse = null, lastMove = 0, dragging = false, dragDist = 0, last = null;
+  let collapsed = 0, outcome = null, flash = 0;
+
+  function steerTo(px, py) {
+    let vx = (px - cx) / R, vy = -(py - cy) / R;
+    const r = Math.hypot(vx, vy);
+    if (r > 1) { vx /= r; vy /= r; }
+    const d = Math.sqrt(Math.max(0, 1 - vx * vx - vy * vy));
+    const w = unview(vx, vy, d);
+    target[0] = w[0]; target[1] = w[1]; target[2] = w[2]; normalize(target);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; dragDist = 0; last = [e.clientX, e.clientY];
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    mouse = [e.clientX, e.clientY]; lastMove = performance.now();
+    if (dragging) {
+      const dx = e.clientX - last[0], dy = e.clientY - last[1];
+      dragDist += Math.abs(dx) + Math.abs(dy);
+      if (dragDist > 6) { yawV = dx * 0.006; pitchV = dy * 0.006; }
+      last = [e.clientX, e.clientY];
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (dragging && dragDist <= 6 && !pulse) measure();
+    dragging = false;
+  });
+  canvas.addEventListener('pointerleave', () => { mouse = null; });
+
+  function measure() {
+    const p0 = (1 + psi[2]) / 2;
+    outcome = Math.random() < p0 ? 0 : 1;
+    target[0] = 0; target[1] = 0; target[2] = outcome === 0 ? 1 : -1;
+    collapsed = 1.6; flash = 1;
+  }
+
+  // ---------- Stroke helpers ----------
+  // Segments are binned by alpha so thousands of them cost only a few stroke() calls.
+  const LV = 16, AMAX = 0.95;
+  const newLayers = () => Array.from({ length: LV }, () => new Path2D());
+  function seg(L, a, b, alpha) {
+    if (alpha <= 0.01) return;
+    const li = Math.min(LV - 1, Math.floor(alpha / AMAX * LV));
+    L[li].moveTo(a[0], a[1]); L[li].lineTo(b[0], b[1]);
+  }
+  function strokeLayers(L, lw) {
+    ctx.lineWidth = lw;
+    for (let i = 0; i < LV; i++) { ctx.strokeStyle = `rgba(255,255,255,${(i + 0.5) / LV * AMAX})`; ctx.stroke(L[i]); }
+  }
+  const depthA = d => 0.07 + Math.max(0, Math.min(1, (d + 1) / 2)) * 0.55;
+  function dot(p, size, alpha) { ctx.fillStyle = `rgba(255,255,255,${alpha})`; ctx.fillRect(p[0] - size / 2, p[1] - size / 2, size, size); }
+  function silhouette(alpha) {
+    ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.arc(cx, cy, R * zoom, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // ---------- Hopf fibration ----------
+  // The Bloch sphere is the base of S³ → S². The preimage of each Bloch point is a
+  // circle of global phases e^{iχ}|ψ⟩ in S³; stereographic projection to R³ turns
+  // circles of equal latitude into nested tori of linked rings.
+  const HS = 0.5;
+  const HOPF = [];
+  [[0.2, 12], [0.42, 22]].forEach(([lat, n], li) => {
+    for (let i = 0; i < n; i++) HOPF.push([lat * Math.PI, (i / n) * Math.PI * 2 + li * 0.4]);
+  });
+  function fiberPoint(theta, phi, chi) {
+    const c = Math.cos(theta / 2), s = Math.sin(theta / 2);
+    const x4 = s * Math.sin(phi + chi), den = 1 - x4;
+    if (den < 0.03) return null;
+    const k = HS / den;
+    return [c * Math.cos(chi) * k, c * Math.sin(chi) * k, s * Math.cos(phi + chi) * k];
+  }
+  function drawFiber(L, theta, phi, M, w, maxR) {
+    let prevP = null;
+    for (let j = 0; j <= M; j++) {
+      const q = fiberPoint(theta, phi, j / M * Math.PI * 2);
+      if (!q || Math.hypot(...q) > maxR) { prevP = null; continue; }
+      const p = project(...q);
+      if (prevP) seg(L, prevP, p, depthA((p[2] + prevP[2]) / 2) * w);
+      prevP = p;
+    }
+  }
+  function drawHopf(now) {
+    silhouette(0.07);
+    const L = newLayers(), dots = [];
+    const tphase = now * 0.0004;
+    for (let i = 0; i < HOPF.length; i++) {
+      const [th, ph] = HOPF[i];
+      const n = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+      const d2 = (n[0] - psi[0]) ** 2 + (n[1] - psi[1]) ** 2 + (n[2] - psi[2]) ** 2;
+      const w = (0.35 + 1.1 * Math.exp(-d2 / 0.3)) * (1 + flash * 0.8);
+      drawFiber(L, th, ph, 110, w, 2.2);
+      const q = fiberPoint(th, ph, tphase + i * 0.7); // a phase marker running round each fiber
+      if (q) dots.push([project(...q), w]);
+    }
+    strokeLayers(L, 0.65);
+    for (const [p, w] of dots) { const f = (p[2] + 1) / 2; dot(p, 1 + f * 1.4, Math.min(1, (0.2 + f * 0.8) * w)); }
+
+    // the current state's own fiber
+    const theta = Math.acos(Math.max(-1, Math.min(1, psi[2]))), phi = Math.atan2(psi[1], psi[0]);
+    const Lp = newLayers();
+    drawFiber(Lp, theta, phi, 200, 1.6, 3);
+    strokeLayers(Lp, 1.3);
+    const q = fiberPoint(theta, phi, tphase * 2.5);
+    if (q && Math.hypot(...q) < 3) { const p = project(...q); dot(p, 4, 1); }
+  }
+
+  // ---------- Loop ----------
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+
+    // camera inertia + idle drift
+    yaw += yawV; pitch += pitchV;
+    pitch = Math.max(-1.2, Math.min(1.2, pitch));
+    yawV *= dragging ? 0.5 : 0.94; pitchV *= dragging ? 0.5 : 0.9;
+    yaw += dt * 0.06;
+
+    // state steering
+    if (pulse) {
+      // driven by drawPulse
+    } else if (collapsed > 0) {
+      collapsed -= dt;
+      if (collapsed <= 0) outcome = null;
+    } else if (mouse && !dragging && now - lastMove < 2500) {
+      steerTo(mouse[0], mouse[1]);
+    } else if (!dragging) {
+      // Larmor precession about z when idle
+      const a = dt * 0.7, c = Math.cos(a), s = Math.sin(a);
+      const x = target[0] * c - target[1] * s, y = target[0] * s + target[1] * c;
+      target[0] = x; target[1] = y;
+    }
+    const k = 1 - Math.pow(0.0015, dt);
+    if (!pulse) for (let i = 0; i < 3; i++) psi[i] += (target[i] - psi[i]) * k;
+    normalize(psi);
+    flash = Math.max(0, flash - dt * 1.5);
+
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    drawHopf(now);
+
+    // axes (z bright, x/y faint)
+    const axis = (v, alpha, dash) => {
+      const a = project(-v[0] * 1.18, -v[1] * 1.18, -v[2] * 1.18), b = project(v[0] * 1.18, v[1] * 1.18, v[2] * 1.18);
+      ctx.setLineDash(dash); ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    };
+    axis([0,0,1], 0.5, [2, 4]);
+    axis([1,0,0], 0.18, [2, 6]);
+    axis([0,1,0], 0.18, [2, 6]);
+    ctx.setLineDash([]);
+
+    // labels
+    ctx.font = '11px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = (txt, v, alpha) => {
+      const p = project(...v);
+      ctx.fillStyle = `rgba(255,255,255,${alpha})`; ctx.fillText(txt, p[0], p[1]);
+    };
+    label('|0⟩', [0, 0, 1.34], outcome === 0 ? 1 : 0.8);
+    label('|1⟩', [0, 0, -1.34], outcome === 1 ? 1 : 0.8);
+    label('|+⟩', [1.32, 0, 0], 0.3);
+    label('|+i⟩', [0, 1.32, 0], 0.3);
+
+    // state vector
+    const o = project(0, 0, 0), tip = project(psi[0], psi[1], psi[2]);
+    const foot = project(psi[0], psi[1], 0);
+    ctx.setLineDash([1.5, 3]); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(foot[0], foot[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(tip[0], tip[1], 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.2 * Math.sin(now * 0.004)})`;
+    ctx.beginPath(); ctx.arc(tip[0], tip[1], 9 + flash * 30, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillRect(o[0] - 1.5, o[1] - 1.5, 3, 3);
+
+    // readout
+    const theta = Math.acos(Math.max(-1, Math.min(1, psi[2])));
+    let phi = Math.atan2(psi[1], psi[0]); if (phi < 0) phi += Math.PI * 2;
+    const a0 = Math.cos(theta / 2), a1 = Math.sin(theta / 2), p0 = a0 * a0;
+    readout.innerHTML =
+      `<b>|ψ⟩ = ${a0.toFixed(3)}|0⟩ + e<sup>i·${phi.toFixed(2)}</sup>${a1.toFixed(3)}|1⟩</b><br>` +
+      `θ ${theta.toFixed(3)} &nbsp; φ ${phi.toFixed(3)}<br>` +
+      `P(0) ${p0.toFixed(2)}<span class="bar"><i style="width:${p0 * 100}%"></i></span>` +
+      (outcome !== null ? `<br><b>measured → |${outcome}⟩</b>` : '<br>&nbsp;');
+
+    if (pulse) drawPulse(now);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

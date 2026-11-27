@@ -26,7 +26,7 @@
 
   let ctx, lw, lh, img, buf;
   function resize() {
-    lw = Math.ceil(innerWidth / CELL); lh = Math.ceil(innerHeight / CELL);
+    lw = Math.max(1, Math.ceil(innerWidth / CELL)); lh = Math.max(1, Math.ceil(innerHeight / CELL));
     cv.width = lw; cv.height = lh;
     cv.style.width = lw * CELL + 'px'; cv.style.height = lh * CELL + 'px';
     img = ctx.createImageData(lw, lh);
@@ -86,12 +86,15 @@
       b.m = b.m0 * (1 + 2.2 * b.pulse);
 
       if (b.kind === 'wander') {
-        const [x0, x1] = laneBounds(b), y0 = (b.reach || b.r) * 0.6 + 2, y1 = lh - y0;
+        const [x0, x1] = laneBounds(b), y1 = lh - ((b.reach || b.r) * 0.6 + 2);
+        // a page can clear the top of the left lane (e.g. for a qubit orb there)
+        const clearTop = b.lane === 'L' ? (+document.documentElement.dataset.orbclear || 0) / CELL + (b.reach || b.r) : 0;
+        const y0 = Math.max((b.reach || b.r) * 0.6 + 2, clearTop);
         b.hidden = x1 <= x0;               // margin too narrow (phones): this planet sits out
         if (b.hidden) continue;
         if (!b.placed) { b.x = rand(x0, x1); b.y = rand(y0, y1); b.placed = true; }
         b.ttl -= dt;
-        if (b.ttl <= 0 || b.tx < x0 || b.tx > x1 || Math.hypot(b.tx - b.x, b.ty - b.y) < 3) {
+        if (b.ttl <= 0 || b.tx < x0 || b.tx > x1 || b.ty < y0 || Math.hypot(b.tx - b.x, b.ty - b.y) < 3) {
           b.tx = rand(x0, x1); b.ty = rand(y0, y1); b.ttl = rand(3, 8);
         }
         // swim toward a wandering target, like a fish
@@ -186,13 +189,17 @@
   }
 
   addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('a, button, .fontpick')) return;
+    if (e.button !== 0 || e.target.closest('a, button, .qubit')) return;
+    // no ripples from clicks on the text: anywhere in the text column (or the calm band behind it)
+    const main = document.querySelector('main'), r = main && main.getBoundingClientRect();
+    if (r && e.clientX >= r.left && e.clientX <= r.right) return;
+    if (Math.abs(e.clientX - innerWidth / 2) < COLUMN) return;
     const px = e.clientX / CELL, py = e.clientY / CELL, b = bodyAt(px, py);
     if (b) poke(b, px, py); else addRipple(px, py, 1);
     if (reduceMotion) requestAnimationFrame(frame);
   });
   addEventListener('pointermove', e => {
-    const over = !e.target.closest('a, button, .fontpick') && bodyAt(e.clientX / CELL, e.clientY / CELL);
+    const over = !e.target.closest('a, button, .qubit') && bodyAt(e.clientX / CELL, e.clientY / CELL);
     document.documentElement.style.cursor = over ? 'pointer' : '';
   });
 
