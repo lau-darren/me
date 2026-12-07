@@ -7,28 +7,28 @@
 <meta name="description" content="Darren Lau — Yale physics student building neutral atom quantum computers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Vast+Shadow&display=swap">
-<script src="spacetime.js?v=3"></script>
-<script src="qubit.js?v=3"></script>
-<script src="orb.js?v=3"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;1,400&display=swap">
+<!-- 8-bit spacetime background, switched off for now (spacetime.js is kept): <script src="spacetime.js?v=3"></script> -->
+<script src="qubit.js?v=7"></script>
+<script src="orb.js?v=7"></script>
 <style>
   :root {
     --bg: #000;
     --fg: #fff;
     --dim: rgba(255,255,255,0.45);
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
-    --serif: "Caprasimo", Georgia, serif;
-    --display: "Vast Shadow", Georgia, serif;
+    --serif: "Crimson Pro", Georgia, serif;
+    --display: var(--serif);
     --display-weight: 400;
-    --title-scale: 1.15;
+    --title-scale: 1.3;
     --serif-vars: normal;
-    --body-size: 15px;
+    --body-size: 17px;
     --label: var(--serif);
-    --label-size: 11px;
+    --label-size: 12px;
     --label-track: 0.08em;
     --label-case: uppercase;
     --heading: var(--display);
-    --heading-size: 23px;
+    --heading-size: 26px;
     --heading-case: none;
     --heading-track: 0.02em;
     --heading-color: var(--fg);
@@ -59,7 +59,7 @@
   ul { list-style: none; }
   li { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 5px 0; }
   li .label { flex: none; }
-  .meta { display: block; font-size: 13px; color: var(--dim); }
+  .meta { display: block; font-size: 15px; color: var(--dim); }
   .blurbs li { padding: 10px 0; }
   .blurb { display: block; margin-top: 4px; font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.72); }
   .role .dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--fg);
@@ -81,7 +81,7 @@
   .org-head.fixed { cursor: default; background: none; }
   .org-head.fixed:hover .label { color: var(--dim); }
   .org-head:focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
-  .org-name { font-size: 16px; color: var(--fg); }
+  .org-name { font-size: 18px; color: var(--fg); }
   .org-head .label { flex: none; transition: color .2s; }
   .org-head:hover .label { color: var(--fg); }
   .org-body > div { padding-top: 14px; }
@@ -93,9 +93,9 @@
     border: 1px solid rgba(255,255,255,0.6); background: #000; box-sizing: border-box; }
   .job.now .rail::after { background: #fff; border-color: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,0.45); }
   .job .what { padding-bottom: 22px; }
-  .job h3 { font-size: 15px; font-weight: 400; color: var(--fg); line-height: 1.5; }
-  .job .sub { font-size: 13px; color: var(--dim); }
-  .job .desc { margin-top: 6px; font-size: 14px; color: rgba(255,255,255,0.72); }
+  .job h3 { font-size: 17px; font-weight: 400; color: var(--fg); line-height: 1.5; }
+  .job .sub { font-size: 15px; color: var(--dim); }
+  .job .desc { margin-top: 6px; font-size: 16px; color: rgba(255,255,255,0.72); }
 
   /* arrival from the laser pulse: the trapped atom stretches into a line and fades */
   #intro { position: fixed; inset: 0; z-index: 10; background: #000; pointer-events: none; display: none; }
@@ -109,7 +109,7 @@
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   @media (max-width: 600px) {
-    body { font-size: 15px; }
+    body { font-size: 17px; }
     .back { position: absolute; top: 16px; left: 16px; }
     main { padding: 56px 16px 28px; }
     li { flex-direction: column-reverse; gap: 0; padding: 8px 0; }

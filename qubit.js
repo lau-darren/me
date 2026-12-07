@@ -5,9 +5,12 @@
 //   q.restTheta = 1.2;   // when idle, precess at this polar angle (null = keep current)
 //   q.note = 'Experience'; // extra text for the compact readout
 //   await q.piPulse();   // Rabi-flip the state by π
+//   q.setCenter(0.25, 0.5); q.setRadius(0.2);   // move/resize the orb inside its canvas
+//   q.spin = 1.2;        // extra rotation of the view about the vertical axis (e.g. from scrolling)
+//   q.drive = [x, y, z]; // while set, the state follows this point (null = back to normal)
 (() => {
   window.Qubit = function (canvas, opts = {}) {
-    const o = Object.assign({ radius: 0.3, labels: true, readout: null, compact: false, backdrop: false, font: 11 }, opts);
+    const o = Object.assign({ cx: 0.5, cy: 0.5, radius: 0.3, labels: true, readout: null, compact: false, backdrop: false, font: 11 }, opts);
     const ctx = canvas.getContext('2d');
     let W = 1, H = 1, DPR = 1, R = 1, cx = 0, cy = 0;
     function resize() {
@@ -15,21 +18,22 @@
       W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);
       canvas.width = W * DPR; canvas.height = H * DPR;
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      R = Math.min(W, H) * o.radius; cx = W / 2; cy = H / 2;
+      R = Math.min(W, H) * o.radius; cx = W * o.cx; cy = H * o.cy;
     }
     new ResizeObserver(resize).observe(canvas);
     resize();
 
-    const api = { restTheta: null, note: '', zoom: 1, opts: o };
+    const api = { restTheta: null, note: '', zoom: 1, spin: 0, drive: null, opts: o };
     let running = true;
     api.stop = () => { running = false; };
     api.setRadius = r => { o.radius = r; R = Math.min(W, H) * r; };
+    api.setCenter = (fx, fy) => { o.cx = fx; o.cy = fy; cx = W * fx; cy = H * fy; };
     api.setLabels = (on, font) => { o.labels = on; if (font) o.font = font; };
 
     // ---------- camera ----------
     let yaw = -0.6, pitch = 0.32, yawV = 0, pitchV = 0;
     function view(x, y, z) {
-      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const c = Math.cos(yaw + api.spin), s = Math.sin(yaw + api.spin);
       const x1 = x * c - y * s, y1 = x * s + y * c;
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       return [x1, z * cp + y1 * sp, -y1 * cp + z * sp];
@@ -37,7 +41,7 @@
     function unview(vx, vy, d) {
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const z = vy * cp + d * sp, y1 = vy * sp - d * cp;
-      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const c = Math.cos(yaw + api.spin), s = Math.sin(yaw + api.spin);
       return [vx * c + y1 * s, -vx * s + y1 * c, z];
     }
     function project(x, y, z) {
@@ -172,6 +176,9 @@
         if (u >= 1) { const d = pulse.done; pulse = null; d(); }
       } else if (collapsed > 0) {
         collapsed -= dt; if (collapsed <= 0) outcome = null;
+      } else if (api.drive && !dragging) {
+        for (let i = 0; i < 3; i++) target[i] = api.drive[i];
+        normalize(target);
       } else if (mouse && !dragging && now - lastMove < 2500) {
         steerTo(mouse[0], mouse[1]);
       } else if (!dragging) {
@@ -203,7 +210,7 @@
       ctx.setLineDash([]);
 
       if (o.labels) {
-        ctx.font = `${o.font}px ui-monospace, "SF Mono", Menlo, monospace`;
+        ctx.font = `${o.font}px ${o.family || 'ui-monospace, "SF Mono", Menlo, monospace'}`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const label = (txt, v, alpha) => { const p = project(...v); ctx.fillStyle = `rgba(255,255,255,${alpha})`; ctx.fillText(txt, p[0], p[1]); };
         label('|0⟩', [0, 0, 1.34], outcome === 0 ? 1 : 0.8);
