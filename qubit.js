@@ -76,7 +76,20 @@
     api.interactive = true; api.clickToMeasure = true;
 
     function local(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    // Hovering maps onto the front hemisphere, but |1⟩ (or |0⟩, once the orb is dragged)
+    // can sit just behind the rim, out of reach. So near a pole or its label, lock onto it.
+    function nearPole(px, py) {
+      for (const z of [1, -1]) {
+        const a = project(0, 0, z), b = project(0, 0, z * 1.34);
+        const ex = b[0] - a[0], ey = b[1] - a[1];
+        const t = clamp01(((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1));
+        if (Math.hypot(px - a[0] - t * ex, py - a[1] - t * ey) < 0.14 * R) return z;
+      }
+      return 0;
+    }
     function steerTo(px, py) {
+      const pole = nearPole(px, py);
+      if (pole) { target[0] = 0; target[1] = 0; target[2] = pole; return; }
       let vx = (px - cx) / R, vy = -(py - cy) / R;
       const r = Math.hypot(vx, vy);
       if (r > 1) { vx /= r; vy /= r; }
